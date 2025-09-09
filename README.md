@@ -1,5 +1,5 @@
 
-````
+---
 # 📢 Js-EAS (Emergency Alert System) – FiveM Resource
 
 This resource adds a customizable **Emergency Alert System (EAS)** for your FiveM server.  
