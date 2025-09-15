@@ -1,8 +1,8 @@
 -- ===== EAS Server =====
 
--- Basic auth check (ACE first, then Admins fallback)
+-- Authorization
 local function isAuthorized(src)
-    if src == 0 then return true end -- console
+    if src == 0 then return true end
     if Config.EAS.UseAcePermissions and IsPlayerAceAllowed(src, Config.EAS.AcePermission or "eas.command") then
         return true
     end
@@ -18,14 +18,14 @@ local function isAuthorized(src)
     return false
 end
 
--- Convert #RRGGBB -> decimal for Discord embed color
+-- Convert hex to decimal
 local function hexToDecimal(hex)
     hex = tostring(hex or "#FF0000"):gsub("#","")
     return tonumber(hex, 16) or 16711680
 end
 
--- /eas [DEPARTMENT]
-RegisterCommand("eas", function(source, args, raw)
+-- Command registration (from config)
+RegisterCommand(Config.EAS.Command.Name, function(source, args, raw)
     if not isAuthorized(source) then
         TriggerClientEvent('chat:addMessage', source, {
             args = { '^1EAS', '^7You are not authorized to use this command.' }
@@ -36,7 +36,11 @@ RegisterCommand("eas", function(source, args, raw)
     local deptKey = (args[1] or ""):upper()
     if deptKey == "" then
         TriggerClientEvent('chat:addMessage', source, {
-            args = { '^3EAS', '^7Usage: /eas [department]  e.g., /eas LSPD' }
+            args = { '^3EAS',
+                ('^7Usage: /%s [department]  e.g., /%s LSPD'):format(
+                    Config.EAS.Command.Name, Config.EAS.Command.Name
+                )
+            }
         })
         return
     end
@@ -46,16 +50,17 @@ RegisterCommand("eas", function(source, args, raw)
         for k,_ in pairs(Config.EAS.Departments) do valid[#valid+1] = k end
         table.sort(valid)
         TriggerClientEvent('chat:addMessage', source, {
-            args = { '^3EAS', ('^7Unknown department: ^1%s^7. Valid: %s'):format(deptKey, table.concat(valid, ", ")) }
+            args = { '^3EAS',
+                ('^7Unknown department: ^1%s^7. Valid: %s'):format(deptKey, table.concat(valid, ", "))
+            }
         })
         return
     end
 
-    -- Open the input box on the caller's client
     TriggerClientEvent("alert:OpenInputBox", source, deptKey)
 end, false)
 
--- Receive text from client and broadcast
+-- Receive and broadcast
 RegisterNetEvent("alert:submitMessage", function(message, departmentKey)
     local src = source
     if not isAuthorized(src) then return end
@@ -67,10 +72,8 @@ RegisterNetEvent("alert:submitMessage", function(message, departmentKey)
         name="Unknown Department", color="#FF0000", sound=Config.EAS.DefaultSound
     }
 
-    -- Broadcast to all clients (client applies the rest from shared config)
     TriggerClientEvent("alert:display", -1, departmentKey, dep.name, message)
 
-    -- Optional webhook logging
     if Config.EAS.Webhook then
         PerformHttpRequest(
             Config.EAS.Webhook,
@@ -95,10 +98,11 @@ RegisterNetEvent("alert:submitMessage", function(message, departmentKey)
     end
 end)
 
--- Optional: log command ready + (server-side) usage hint
+-- Startup log
 AddEventHandler('onResourceStart', function(res)
     if res ~= GetCurrentResourceName() then return end
-    print(('[EAS] /eas command registered. ACE=%s (node=%s)'):format(
+    print(('[EAS] /%s command registered. ACE=%s (node=%s)'):format(
+        Config.EAS.Command.Name,
         tostring(Config.EAS.UseAcePermissions),
         Config.EAS.AcePermission or "eas.command"
     ))

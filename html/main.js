@@ -1,7 +1,7 @@
-// html/main.js
 window.addEventListener("message", function(event) {
     if (event.data.type !== "alert") return;
 
+    const systemName    = event.data.system || "EMERGENCY ALERT SYSTEM";
     const issuer        = event.data.issuer || "Unknown Issuer";
     const message       = event.data.message || "Emergency Alert";
     const sound         = event.data.sound || "alert.mp3";
@@ -11,14 +11,17 @@ window.addEventListener("message", function(event) {
     const scrollSpeed     = Number(event.data.speed) || 10; // seconds
     const popupAnimIn   = event.data.popupIn || event.data.popup || "fade";
     const popupAnimOut  = event.data.popupOut || "fade";
+    const showMs        = Number(event.data.duration) || 15000; // 👈 configurable duration
 
     const easBox = document.getElementById("eas");
+    const systemEl = document.getElementById("systemName");
     const issuerEl = document.getElementById("issuer");
     const messageDiv = document.getElementById("message");
     const span = messageDiv.querySelector("span");
     const audio = document.getElementById("alert");
 
-    // Apply colors/text
+    // Apply system name, colors, and text
+    systemEl.innerText = systemName;
     easBox.style.borderColor = color;
     issuerEl.innerText = issuer;
     span.textContent = message;
@@ -26,11 +29,9 @@ window.addEventListener("message", function(event) {
     // Make sure the UI is visible BEFORE starting animations
     easBox.style.display = "block";
 
-    // ----- Reset + start marquee (inline animation = most reliable) -----
-    // Stop any running animation
+    // ----- Reset + start marquee -----
     span.style.animation = "none";
-    span.style.left = ""; // clear manual left from previous "none" mode
-    // Force reflow to allow animation to restart
+    span.style.left = "";
     void span.offsetWidth;
 
     if (scrollDirection === "left") {
@@ -38,14 +39,13 @@ window.addEventListener("message", function(event) {
     } else if (scrollDirection === "right") {
         span.style.animation = `scroll-right ${scrollSpeed}s linear infinite`;
     } else {
-        // No scrolling
         span.style.animation = "none";
         span.style.left = "0";
     }
 
-    // ----- Entrance animation on the popup -----
+    // ----- Entrance animation -----
     easBox.classList.remove("fade-in","slide-in","zoom-in","fade-out","slide-out","zoom-out");
-    void easBox.offsetWidth; // reflow
+    void easBox.offsetWidth;
 
     if (popupAnimIn === "slide") easBox.classList.add("slide-in");
     else if (popupAnimIn === "zoom") easBox.classList.add("zoom-in");
@@ -56,10 +56,8 @@ window.addEventListener("message", function(event) {
     audio.volume = volume;
     audio.play();
 
-    // ----- Exit after 15s with chosen animation -----
-    const showMs = 15000;
+    // ----- Exit after configured duration -----
     setTimeout(() => {
-        // remove entrance classes; then add exit
         easBox.classList.remove("fade-in","slide-in","zoom-in");
         void easBox.offsetWidth;
 
@@ -77,7 +75,7 @@ window.addEventListener("message", function(event) {
             return;
         }
 
-        // Wait slightly longer than CSS duration (0.6s) to finish cleanly
+        // Wait slightly longer than CSS duration (0.6s)
         setTimeout(() => {
             easBox.style.display = "none";
             audio.pause();

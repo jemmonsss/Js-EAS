@@ -1,9 +1,8 @@
 -- ===== EAS Client =====
 
--- Show the on-screen keyboard and send message to server
+-- Show input box and send to server
 RegisterNetEvent("alert:OpenInputBox")
 AddEventHandler("alert:OpenInputBox", function(departmentKey)
-    -- Prompt user
     DisplayOnscreenKeyboard(1, "FMMC_KEY_TIP8", "", "", "", "", "", 255)
     while UpdateOnscreenKeyboard() == 0 do
         Wait(0)
@@ -28,9 +27,12 @@ local function displayAlert(departmentKey, message)
     local speed   = Config.EAS.ScrollSpeed or 10
     local popupIn = Config.EAS.PopupAnimationIn or "fade"
     local popupOut= Config.EAS.PopupAnimationOut or "fade"
+    local system  = Config.EAS.SystemName or "Emergency Alert System"
+    local duration= Config.EAS.PlayDuration or 15000
 
     SendNUIMessage({
         type    = "alert",
+        system  = system,
         issuer  = issuer,
         message = message,
         sound   = sound,
@@ -39,7 +41,8 @@ local function displayAlert(departmentKey, message)
         scroll  = scroll,
         speed   = speed,
         popupIn = popupIn,
-        popupOut= popupOut
+        popupOut= popupOut,
+        duration= duration
     })
 end
 
@@ -48,12 +51,15 @@ AddEventHandler('alert:display', function(departmentKey, departmentName, message
     displayAlert(departmentKey, message)
 end)
 
--- Optional: chat suggestion for players who can use it (client-side)
+-- Add chat suggestion
 CreateThread(function()
-    -- Only add suggestion if the chat resource is running
     if GetResourceState('chat') == 'started' then
-        TriggerEvent('chat:addSuggestion', '/eas', 'Send an Emergency Alert', {
-            { name = 'department', help = 'Department key (e.g., LSPD, BCSO, SASP, NWS, PURGE)' }
-        })
+        TriggerEvent('chat:addSuggestion',
+            '/' .. Config.EAS.Command.Name,
+            Config.EAS.Command.Description,
+            {
+                { name = 'department', help = Config.EAS.Command.DepartmentArgHelp }
+            }
+        )
     end
 end)
